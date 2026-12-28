@@ -8,7 +8,9 @@ typedef struct {
     uint32_t PC_val;  // program_counter
 
     uint8_t rd;
-    uint8_t rd_value; // destination register state  
+    uint32_t rd_value; // destination register state  
+
+    size_t console_length;
  
     uint32_t memory_address; // address, in simulated memory, of which data will be overwritten on excution
     size_t overwritten_size; // number of bytes overwritten

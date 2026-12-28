@@ -2,6 +2,7 @@
 #define CPU_H
 
 #include <stdint.h>
+#include "console.h"
 #include "memory.h"
 
 #define REGISTERS_NUM 32
@@ -13,7 +14,7 @@ typedef struct {
     uint8_t  memory[MEMORY_SIZE];  // Simulated Memory
     struct state_node *history;
     uint8_t is_halted;
-    // char *console;
+    Console console;
 }RV_sys;
 
 void cpu_step(RV_sys *cpu);

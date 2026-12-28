@@ -1,42 +1,38 @@
 .data
-    prompt: .asciiz "Enter a number: "
-    output: .asciiz "\nFactorial result: "
+    message: .asciz "\nFactorial of: "
+    output:  .asciz "\nResult: "
 
 .text
 .globl main
 main:
-    lui sp, 0x80000
-
-    # print prompt string
-    li a0, 4          # Syscall 4: Print String
-    la a1, prompt     # Argument in a1
+    lui sp, 0x10
+    
+    ## printf("\nFactorial of: ")
+    la a0, message
+    li a7, 4             #print string
     ecall
- 
-    # get input from user
-    li a0, 0x130         # Syscall 5: Read Integer
+
+    li a0, 5             # Input goes to a0
+    li a7, 1             # print integer
     ecall 
-    li a0, 0x131
-    ecall
-    mv a0, a1            # Input goes to a0
-    jal factorial     # call factorial(user input)
+    jal factorial        # call factorial(a0 = 5) expected 120
 
-    # save output in memory
+    # save output in memory 
     addi sp, sp, -4
     sw a0, 0(sp)
 
-    # print the output text
-    li a0, 4
-    la a1, output
+    #print output text
+    la a0, output  # string address at a0
+    li a7, 4       # Syscall print string
     ecall
  
-    # print result
-    lw a1, 0(sp)      # load result to a1 to get printed
-    addi sp, sp, 4    
-    li a0, 1          # Syscall 1: Print Integer
+    lw a0, 0(sp)      # load result from memory to a0 to get printed
+    addi sp, sp, 4    # free stack
+    li a7, 1          # Syscall 1: Print Integer (printf("%d", result);
     ecall
 
     # exit program
-    li a0, 10
+    li a7, 10
     ecall
 
 factorial:

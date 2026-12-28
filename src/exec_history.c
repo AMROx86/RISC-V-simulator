@@ -13,6 +13,9 @@ void save_state(RV_sys *cpu, Decoded instruction)
     // Save program counter value
     record->saved.PC_val = cpu->PC;
 
+    // Save Console length
+    record->saved.console_length = cpu->console.length;
+
     // Save overwitten memory before store instructions
     if (instruction.opcode == OP_STORE) {
         record->saved.memory_address = cpu->reg_x[instruction.rs1] + instruction.imm;

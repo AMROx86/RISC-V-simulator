@@ -1,6 +1,8 @@
 #include <inttypes.h>
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h>
 #include <ncurses.h>
 
 #include "TUI.h"
@@ -9,6 +11,7 @@
 #define MEMORY_ROW_BYTES 16u
 #define MEMORY_ROW_COUNT (MEMORY_SIZE / MEMORY_ROW_BYTES)
 #define MEMORY_WINDOW_ROWS 8u
+#define CONSOLE_WINDOW_ROWS 12
 
 // Color Pair Identifiers
 #define PAIR_LABEL     1
@@ -36,14 +39,34 @@ static const char *const abi_names[REGISTERS_NUM] = {
 };
 
 // Lifecycle: Terminal Initialization & Restoration -------------------------------------------
+static WINDOW *console_window;
+static int terminal_active;
+
 static void terminal_restore(void)
 {
-    endwin(); // Restores normal terminal behavior
+    if (!terminal_active) return;
+
+    if (console_window != NULL)
+    {
+        delwin(console_window);
+        console_window = NULL;
+    }
+
+    endwin();
+    terminal_active = 0;
+}
+
+static void terminal_signal_handler(int signal_number)
+{
+    terminal_restore();
+    _exit(128 + signal_number);
 }
 
 static int terminal_init(void)
 {
-    initscr();             // Initialize ncurses
+    if (initscr() == NULL) return 1;
+
+    terminal_active = 1;
     cbreak();              // Disable line buffering
     noecho();              // Don't echo pressed keys to the screen
     keypad(stdscr, TRUE);  // Enable special keys (arrows, function keys)
@@ -68,6 +91,8 @@ static int terminal_init(void)
     }
     
     atexit(terminal_restore);
+    signal(SIGINT, terminal_signal_handler);
+    signal(SIGTERM, terminal_signal_handler);
     return 0;
 }
 
@@ -169,7 +194,8 @@ static void print_registers(const RV_sys *cpu, int highlighted_index)
 }
 
 static void print_memory(const RV_sys *cpu, unsigned int top_row,
-                         uint32_t highlighted_address, size_t highlighted_size)
+                         uint32_t highlighted_address, size_t highlighted_size,
+                         unsigned int row_count)
 {
     attron(COLOR_PAIR(PAIR_LABEL));
     printw("Memory");
@@ -177,7 +203,7 @@ static void print_memory(const RV_sys *cpu, unsigned int top_row,
     clrtoeol();
     printw("\n");
 
-    for (unsigned int row = 0; row < MEMORY_WINDOW_ROWS; ++row)
+    for (unsigned int row = 0; row < row_count; ++row)
     {
         unsigned int memory_row = top_row - row;
         unsigned int address = memory_row * MEMORY_ROW_BYTES;
@@ -190,7 +216,7 @@ static void print_memory(const RV_sys *cpu, unsigned int top_row,
         {
             for (unsigned int byte = 0; byte < 4u; ++byte)
             {
-                unsigned int byte_address = address + group + 3u - byte;
+                unsigned int byte_address = address + group + byte;
                 int highlighted = highlighted_size != 0
                     && byte_address >= highlighted_address
                     && byte_address < highlighted_address + highlighted_size;
@@ -228,10 +254,45 @@ static void print_control_legend(void)
     printw("\n\n");
 }
 
+static void print_console(WINDOW *window, const Console *console)
+{
+    int row = 1;
+    int column = 1;
+    int max_rows;
+    int max_columns;
+
+    getmaxyx(window, max_rows, max_columns);
+    werase(window);
+    wborder(window, '|', '|', '-', '-', '+', '+', '+', '+');
+
+    wattron(window, COLOR_PAIR(PAIR_LABEL));
+    mvwprintw(window, 0, 1, "Console");
+    wattroff(window, COLOR_PAIR(PAIR_LABEL));
+
+    for (size_t index = 0; index < console->length && row < max_rows; ++index)
+    {
+        char character = console->text[index];
+
+        if (character == '\n')
+        {
+            row++;
+            column = 1;
+        }
+        else if (column < max_columns - 1)
+        {
+            mvwaddch(window, row, column, character);
+            column++;
+        }
+    }
+
+    wrefresh(window);
+}
+
 static void display_render(const RV_sys *cpu, int highlighted_index,
                            unsigned int memory_top_row,
                            uint32_t highlighted_memory_address,
-                           size_t highlighted_memory_size)
+                           size_t highlighted_memory_size,
+                           WINDOW *console_window)
 {
     erase();
     move(0, 0); // Move hardware cursor to top-left (0,0)
@@ -239,10 +300,42 @@ static void display_render(const RV_sys *cpu, int highlighted_index,
     print_control_legend();
     print_program_counter(cpu);
     print_registers(cpu, highlighted_index);
-    print_memory(cpu, memory_top_row, highlighted_memory_address, highlighted_memory_size);
-    
-    
-    refresh(); // Swap buffers and draw to the physical screen
+
+    int available_rows = LINES - getcury(stdscr) - 1;
+    int memory_rows = available_rows - 1;
+    if (memory_rows > (int)MEMORY_WINDOW_ROWS)
+    {
+        memory_rows = MEMORY_WINDOW_ROWS;
+    }
+    if (memory_rows < 0)
+    {
+        memory_rows = 0;
+    }
+
+    int console_rows = available_rows - memory_rows - 1;
+    if (console_rows > CONSOLE_WINDOW_ROWS)
+    {
+        console_rows = CONSOLE_WINDOW_ROWS;
+    }
+    if (console_rows < 0)
+    {
+        console_rows = 0;
+    }
+
+    if (memory_rows > 0)
+    {
+        print_memory(cpu, memory_top_row, highlighted_memory_address,
+                     highlighted_memory_size, (unsigned int)memory_rows);
+    }
+
+    refresh(); // Swap buffers and draw the physical screen first.
+
+    if (console_window != NULL && console_rows > 0)
+    {
+        wresize(console_window, console_rows, COLS);
+        mvwin(console_window, LINES - console_rows, 0);
+        print_console(console_window, &cpu->console);
+    }
 }
 
 // Main Event Loop --------------------------------------------------------------------------
@@ -250,6 +343,7 @@ int display_run(RV_sys *cpu)
 {
     if (cpu == NULL || terminal_init() != 0)
     {
+        terminal_restore();
         return 1;
     }
 
@@ -259,9 +353,11 @@ int display_run(RV_sys *cpu)
     size_t highlighted_memory_size = 0;
     unsigned int memory_top_row = MEMORY_WINDOW_ROWS - 1u;
     int running = 1;
+    console_window = newwin(CONSOLE_WINDOW_ROWS, COLS, 0, 0);
 
     display_render(cpu, highlighted_index, memory_top_row,
-                   highlighted_memory_address, highlighted_memory_size);
+                   highlighted_memory_address, highlighted_memory_size,
+                   console_window);
 
     while (running)
     {
@@ -309,7 +405,8 @@ int display_run(RV_sys *cpu)
         }
 
         display_render(cpu, highlighted_index, memory_top_row,
-                   highlighted_memory_address, highlighted_memory_size);
+                       highlighted_memory_address, highlighted_memory_size,
+                       console_window);
     }
 
     terminal_restore();

@@ -2,7 +2,7 @@
 
 A lightweight RISC-V learning project written in C.
 
-This simulator lets you step through a program one instruction at a time. Through an interactive terminal UI, you can watch the machine state—registers, the program counter, and memory—change in real time upon execution, featuring controls to step forward or restore the previous state.
+This simulator lets you step through a program one instruction at a time. Through an interactive terminal UI, you can watch the machine state registers, the program counter, and memory—change in real time upon execution, featuring controls to step forward or restore the previous state.
 
 > **Why build an ISA simulator?**\
 > Reading about ISA (Instruction Set Architecture) code gives a good grasp of how computers work. Writing assembly gives you *X-Ray view* of high level code you write. Every assembly instruction is encoded as sequence of bits (the language that that computer speaks). Simulating the architecture takes understanding step further via making decisions about instruction formats, decoding, operands, sign extended values, memory adressing, extracting swizzled immediate values and more. This project is a practical way to turn abstracted computer archtecture into something you can inspect, debug, and extend.
@@ -21,70 +21,79 @@ This simulator lets you step through a program one instruction at a time. Throug
 
 ## Quick Start
 
-### Prerequisites:
+###  Prerequisites:
 
-- **OS**: Linux (Ubuntu/Fedora) or WSL
-- A C11 compiler such as GCC or Clang
+- OS: Linux (Ubuntu/Fedora) or WSL
+- A C11 compiler GCC or Clang
 - GNU `make`
 - The ncurses development library
 - A RISC-V GNU binutils toolchain for assembling demos
 
-On Debian or Ubuntu, the host dependencies can usually be installed with:
+1) On Debian or Ubuntu, the build utilities and dependencies can be installed with:
 
 ```sh
 sudo apt install build-essential libncurses-dev
 ```
 
-**Install a RISC-V bare-metal toolchain:**
+2) Install a RISC-V bare-metal toolchain:
 
 - `riscv64-unknown-elf-as`
 - `riscv64-unknown-elf-ld`
 - `riscv64-unknown-elf-objcopy`
 >The scripts expect these tools by default
 
-**Ubuntu / Debian:**
+- Ubuntu / Debian:
 ```sh
 sudo apt update
 sudo apt install binutils-riscv64-unknown-elf gcc-riscv64-unknown-elf
 ```
 
-**Fedora:**
+- Fedora:
 ```sh
 sudo dnf update
 sudo dnf install binutils-riscv64-unknown-elf gcc-riscv64-unknown-elf
 ```
-### **How to build and use:** 
 
-**From the project root:**
+
+### How to build: 
+
+- From the project root:
 
 ```sh
 make
 ```
 The simulator is written to `bin/riscv`.
 
+- For a clean build:
 
-**Assemble and run in one command:**
+```sh 
+make clean && make
+```
+
+
+### How to use:
+
+- Assemble and run in one command:
 
 ```sh
-./scripts/run-asm.sh demos/calls.s
+./scripts/run-asm.sh demos/example.s
 ```
 
 This assembles the source, links it into the simulator's flat 64 KiB memory layout, writes a binary under `out/`, and launches the simulator.
 
-**To assemble without running:**
+- To assemble without running:
 
 ```sh
-./scripts/assemble.sh demos/calls.s
+./scripts/assemble.sh demos/example.s
 ```
 
-The output path is printed by the script, for example `out/calls.bin`.
+The output path is printed by the script, for example `out/example.bin`.
 
-
-**Then run simulator:**
+- Then run simulator:
 ```sh
 ./bin/riscv out/calls.bin
 ``` 
-### Or build and run an existing binary:
+### Build and run an existing binary:
 
 ```sh
 make run PROGRAM="path to flat binary assembeled with ./scripts/assemble.sh [assembly file])"
@@ -111,49 +120,60 @@ After an instruction executes, the affected register or memory region is highlig
 
 The `demos/` directory contains small assembly programs that are useful for learning and testing:
 
-- `calls.s` demonstrates a function call, argument registers, a stack frame, and restoring saved registers.
-- `nonleaf_call.s` demonstrates a non-leaf function that must preserve a return address across another call.
-- `recursive_call.s` demonstrates recursive stack frames and a factorial-style calculation.
+- `print_string.s` demonstrates console output with the print-string and print-integer syscalls.
+- `recursive_call.s` demonstrates recursive stack frames, multiplication, and a factorial-style calculation while printing its input and result.
 
-Start with `calls.s` if you are new to the project. Step through it slowly and watch `sp`, `ra`, the argument registers, and memory change during the call and return sequence.
+Start with `print_string.s` if you are new to the project. Step through it slowly and watch the console output, `a0`, `a7`, and the program counter change. Then try `recursive_call.s` to inspect stack frames and saved return addresses.
+
+Programs use the following syscall convention:
+
+| `a7` | Action | Argument in `a0` |
+| --- | --- | --- |
+| `1` | Print signed integer | Integer value |
+| `4` | Print string | Address of a null-terminated string |
+| `10` | Exit | None |
+| `11` | Print character | Character value |
+| `34` | Print integer in hexadecimal | Integer value |
+| `93` | Exit with code | Exit code is currently ignored |
 
 ## Architecture
 
-The code is organized around the lifecycle of one instruction:
+The simulator is organized around the lifecycle of one instruction:
 
 ```text
-flat binary
-    |
-    v
-program_loader.c  ->  memory
-    |
-    v
-cpu.c             ->  fetch and state transitions
-    |
-    v
-decode.c         ->   extract instruction fields and immediates
-    |
-    v
-execute.c         ->  arithmetic, memory, branches, and jumps
-    |
-    v
-record_states.c   ->  reversible execution history
-    |
-    v
-display.c       ->  registers, PC, memory, and controls
+flat binary -> program_loader -> 64 KiB memory
+                                  |
+                                  v
+                         cpu fetches an instruction
+                                  |
+                                  v
+                    decode extracts fields and immediates
+                                  |
+                                  v
+                   execute updates registers, PC, or memory
+                       |                         |
+                       v                         v
+              trap_handler handles ecall     exec_history records
+              and console output              reversible state
+                                  |
+                                  v
+                         TUI renders CPU state,
+                         memory, and console
 ```
 
-Project is sepearted to modules:
+Project is separated into modules:
 
 | Module | Responsibility |
 | --- | --- |
-| `cpu` | CPU state, instruction stepping, and system initialization |
+| `cpu` | CPU state, instruction fetch, stepping, and system initialization |
 | `decode` | RISC-V fields, opcodes, and immediate extraction |
-| `execute` | Instruction behavior for R, I, S, U, B, and J formats |
+| `execute` | RV32I/RV32M instruction behavior for R, I, S, U, B, and J formats, including `ecall` dispatch |
 | `memory` | Little-endian byte, half-word, and word access |
 | `program_loader` | Loading a flat binary into simulated memory |
-| `record_states` | Saving enough state to step backward |
-| `display` | ncurses rendering and keyboard input |
+| `trap_handler` | Handling supported environment calls and halting the CPU |
+| `console` | Buffering simulator output for display and reverse stepping |
+| `exec_history` | Saving register, memory, PC, and console state for backward stepping |
+| `TUI` | ncurses rendering, keyboard input, register highlighting, memory navigation, and console output |
 
 ## Toolchain Configuration
 

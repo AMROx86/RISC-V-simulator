@@ -1,5 +1,5 @@
 
-#include <ncurses.h>
+#include <inttypes.h>
 #include "trap_handler.h"
 #include "cpu.h"
 
@@ -9,27 +9,36 @@ void handle_ecall(RV_sys *cpu, SyscallID id)
     switch (id)
     {
         case  ECALL_PRINT_INT: 
-            //Todo arg a0 integer to print, return none
+            console_printf(&cpu->console, "%" PRId32, (int32_t)cpu->reg_x[10]);
             break;
         
-        case  ECALL_PRINT_STRING: 
-            //Todo arg a0 memory address of string , return none
+        case ECALL_PRINT_STRING:
+            for (uint32_t address = cpu->reg_x[10]; address < MEMORY_SIZE; ++address)
+            {
+                uint8_t character = cpu->memory[address];
+                if (character == '\0') break;
+                console_putc(&cpu->console, (char)character);
+            }
             break;
 
-        case ECALL_READ_INT:
-            //Todo return a0 integer read    
+        // case ECALL_READ_INT:
+        //     //TODO: put character read at a0    
+        //     break;
         
         case  ECALL_EXIT: 
-            //Todo halt execution return none
-            cpu->is_halted = true;
+            cpu->is_halted = 1;
             break;
         
         case  ECALL_PRINT_CHAR: 
-            //Todo arg a0 char to print return none
+            console_putc(&cpu->console, (char)cpu->reg_x[10]);
             break;
 
-        case ECALL_READ_CHAR:
-            //todo return a0 char read    
+        // case ECALL_READ_CHAR:
+        //     //TODO: put character read at a0    
+        //     break;
+
+        case ECALL_PRINT_INT_HEX:
+            console_printf(&cpu->console, "%" PRIX32, (int32_t)cpu->reg_x[10]);
             break;
 
         case  ECALL_EXIT_CODE: 
