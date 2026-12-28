@@ -4,14 +4,19 @@
 #include "cpu.h"
 #include "decode.h"
 #include "execute.h"
-#include "record_states.h"
+#include "exec_history.h"
 
-void sys_init(RV_sys *cpu) { memset(cpu, 0, sizeof *cpu); }
+void sys_init(RV_sys *cpu)
+{ 
+    memset(cpu, 0, sizeof *cpu);
+}
 
 void cpu_step(RV_sys *cpu)
 {
+    if (cpu->is_halted) return;
+
     // Fetch
-    WORD instruction = (WORD)read_word(cpu->PC, 0, cpu->memory);
+    uint32_t instruction = (uint32_t)read_word(cpu->PC, 0, cpu->memory);
     
     // Decode
     Decoded decoded = decode(instruction);
@@ -24,7 +29,7 @@ void cpu_step(RV_sys *cpu)
         case OP_R:
             execute_R(cpu, decoded); break;
 
-        case OP_LOAD: case OP_IMM: case OP_JALR:
+        case OP_LOAD: case OP_IMM: case OP_JALR: case OP_SYSTEM:
             execute_I(cpu, decoded); break;
 
         case OP_STORE:
@@ -47,6 +52,7 @@ void cpu_step(RV_sys *cpu)
 
 void cpu_prev(RV_sys *cpu)
 {
+    cpu->is_halted = 0;
     state_record *record = cpu->history;
 
     if (record == NULL) return;

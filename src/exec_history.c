@@ -1,5 +1,5 @@
 #include <stdlib.h>
-#include "record_states.h"
+#include "exec_history.h"
 
 void state_init(state_record *record) { record->prev = NULL; record->saved = (state_data){0}; }
 
@@ -7,8 +7,13 @@ void save_state(RV_sys *cpu, Decoded instruction)
 {
     state_record *record = malloc(sizeof *record);
     if (record == NULL) exit(EXIT_FAILURE);
+
     state_init(record);
+
+    // Save program counter value
     record->saved.PC_val = cpu->PC;
+
+    // Save overwitten memory before store instructions
     if (instruction.opcode == OP_STORE) {
         record->saved.memory_address = cpu->reg_x[instruction.rs1] + instruction.imm;
         switch (instruction.funct3) {
@@ -28,10 +33,13 @@ void save_state(RV_sys *cpu, Decoded instruction)
         }
     }
      
+    // Save overwitten register
     else if (instruction.opcode != OP_BRANCH) {
         record->saved.rd = instruction.rd;
         record->saved.rd_value = cpu->reg_x[instruction.rd];
     }
+
+    // Push to history list
     record->prev = cpu->history;
     cpu->history = record;
 }

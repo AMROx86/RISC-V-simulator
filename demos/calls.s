@@ -34,3 +34,5 @@ diffofsum:
  jalr zero, ra, 0 
  
 done:
+addi a7, zero, 10
+ecall

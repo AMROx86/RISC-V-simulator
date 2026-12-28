@@ -3,8 +3,8 @@
 #include <stdlib.h>
 #include <ncurses.h>
 
-#include "display.h"
-#include "record_states.h"
+#include "TUI.h"
+#include "exec_history.h"
 
 #define MEMORY_ROW_BYTES 16u
 #define MEMORY_ROW_COUNT (MEMORY_SIZE / MEMORY_ROW_BYTES)
@@ -131,7 +131,7 @@ static void print_program_counter(const RV_sys *cpu)
 static void print_register_entry(const RV_sys *cpu, uint8_t register_index, int highlighted)
 {
     int color_pair = highlighted ? PAIR_HIGHLIGHT : PAIR_VALUE;
-    WORD value = cpu->reg_x[register_index];
+    uint32_t value = cpu->reg_x[register_index];
 
     printw("x%-2u ", register_index);
     

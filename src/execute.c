@@ -1,9 +1,10 @@
 #include <stdint.h>
 #include "execute.h"
+#include "trap_handler.h"
 
 static void advance(RV_sys *cpu) { cpu->PC += 4; }
 
-static void write_reg(RV_sys *cpu, uint8_t reg_num, WORD value)
+static void write_reg(RV_sys *cpu, uint8_t reg_num, uint32_t value)
 {
     if (reg_num == 0) return;   //x0 (zero) register hardwired to zero
     cpu->reg_x[reg_num] = value;
@@ -12,7 +13,7 @@ static void write_reg(RV_sys *cpu, uint8_t reg_num, WORD value)
 
 void execute_R(RV_sys *cpu, Decoded instr)
 {
-    WORD *regs = cpu->reg_x;
+    uint32_t *regs = cpu->reg_x;
     uint32_t shamt = regs[instr.rs2] & 0x1f;
     
     if (instr.funct7 == 0) {
@@ -62,20 +63,20 @@ void execute_R(RV_sys *cpu, Decoded instr)
             case 0: //mul
                 write_reg(cpu, instr.rd, regs[instr.rs1] * regs[instr.rs2]); break;
             case 1: //mulh
-                write_reg(cpu, instr.rd, (WORD)(((int64_t)left_signed * right_signed) >> 32)); break;
+                write_reg(cpu, instr.rd, (uint32_t)(((int64_t)left_signed * right_signed) >> 32)); break;
             case 2: //mulhsu
-                write_reg(cpu, instr.rd, (WORD)(((int64_t)left_signed * (uint64_t)regs[instr.rs2]) >> 32)); break;
+                write_reg(cpu, instr.rd, (uint32_t)(((int64_t)left_signed * (uint64_t)regs[instr.rs2]) >> 32)); break;
             case 3: //mulhu
-                write_reg(cpu, instr.rd, (WORD)(((uint64_t)regs[instr.rs1] * regs[instr.rs2]) >> 32)); break;
+                write_reg(cpu, instr.rd, (uint32_t)(((uint64_t)regs[instr.rs1] * regs[instr.rs2]) >> 32)); break;
             case 4: //div
                 write_reg(cpu, instr.rd, (right_signed == 0)? UINT32_MAX 
-                    : (left_signed == INT32_MIN && right_signed == -1 ? (WORD)INT32_MIN : (WORD)(left_signed / right_signed)));
+                    : (left_signed == INT32_MIN && right_signed == -1 ? (uint32_t)INT32_MIN : (uint32_t)(left_signed / right_signed)));
                 break;
             case 5: //divu
                 write_reg(cpu, instr.rd, (regs[instr.rs2] == 0)? UINT32_MAX : regs[instr.rs1] / regs[instr.rs2]); break;
             case 6: //rem
-                write_reg(cpu, instr.rd, right_signed == 0 ? (WORD)left_signed
-                    : ((left_signed == INT32_MIN && right_signed == -1)? 0 : (WORD)(left_signed % right_signed)));
+                write_reg(cpu, instr.rd, right_signed == 0 ? (uint32_t)left_signed
+                    : ((left_signed == INT32_MIN && right_signed == -1)? 0 : (uint32_t)(left_signed % right_signed)));
                 break;
             case 7: //remu
                 write_reg(cpu, instr.rd, (regs[instr.rs2] == 0)? regs[instr.rs1] : regs[instr.rs1] % regs[instr.rs2]); break;
@@ -90,7 +91,7 @@ void execute_R(RV_sys *cpu, Decoded instr)
 
 void execute_I(RV_sys *cpu, Decoded instr)
 {
-    WORD *regs = cpu->reg_x;
+    uint32_t *regs = cpu->reg_x;
     uint32_t shamt = (uint32_t)instr.imm & 0x1f;
 
     if (instr.opcode == OP_LOAD) {
@@ -135,13 +136,31 @@ void execute_I(RV_sys *cpu, Decoded instr)
     
     else if (instr.opcode == OP_JALR) //jump and link register (jalr)
     {
-        WORD target = (regs[instr.rs1] + (WORD)instr.imm) & ~1u;
+        uint32_t target = (regs[instr.rs1] + (uint32_t)instr.imm) & ~1u;
         write_reg(cpu, instr.rd, cpu->PC + 4);
         cpu->PC = target;
 
         return;
     } 
-    else {return;} 
+
+    else if (instr.opcode == OP_SYSTEM && instr.funct3 == 0)
+    {
+        if(instr.rs1 == 0) //ecall
+        {
+            handle_ecall(cpu, (SyscallID) cpu->reg_x[17]);
+        }
+        else if (instr.rs1 == 1) //ebreak 
+        {
+            handle_ecall(cpu, ECALL_EXIT);
+        }
+        else
+        {
+            advance(cpu);
+            return;
+        }
+    }
+    else {advance(cpu); return;} 
+    
     advance(cpu);
     return;
 }
@@ -167,11 +186,11 @@ void execute_U(RV_sys *cpu, Decoded instr)
     uint8_t opcode = instr.opcode;
     if (opcode == OP_AUIPC)
     {
-        write_reg(cpu, instr.rd, cpu->PC + (WORD)instr.imm);
+        write_reg(cpu, instr.rd, cpu->PC + (uint32_t)instr.imm);
     }
     else if(opcode == OP_LUI)
     {
-    write_reg(cpu, instr.rd, (WORD)instr.imm); 
+    write_reg(cpu, instr.rd, (uint32_t)instr.imm); 
     }
     advance(cpu);
     return;

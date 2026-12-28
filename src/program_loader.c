@@ -4,7 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-int load_program(BYTE memory[], const char *path)
+int load_program(uint8_t memory[], const char *path)
 {
     if (path == NULL) return -1;
 
@@ -32,7 +32,7 @@ int load_program(BYTE memory[], const char *path)
     }
 
     size_t size = (size_t)file_size;
-    BYTE *buffer = NULL;
+    uint32_t *buffer = NULL;
     if (size > 0)
     {
         buffer = malloc(size);

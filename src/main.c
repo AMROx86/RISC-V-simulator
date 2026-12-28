@@ -1,9 +1,9 @@
 #include <stdio.h>
 
 #include "cpu.h"
-#include "display.h"
+#include "TUI.h"
 #include "program_loader.h"
-#include "record_states.h"
+#include "exec_history.h"
 
 int main(int argc, char *argv[])
 {
