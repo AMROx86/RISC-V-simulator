@@ -1,31 +1,35 @@
+# AI generated Makefile
 CC ?= cc
-CPPFLAGS ?= -Iinclude
-CFLAGS ?= -std=c11 -Wall -Wextra -pedantic
-LDFLAGS ?=
-LDLIBS ?=
 
-PROGRAM := bin/riscv
-SOURCE_FILES := $(wildcard src/*.c)
-OBJECT_FILES := $(patsubst src/%.c,build/%.o,$(SOURCE_FILES))
-DEPENDENCY_FILES := $(OBJECT_FILES:.o=.d)
+CPPFLAGS ?= -Iinclude
+CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic
+LDFLAGS ?=
+LDLIBS ?= -lncurses
+
+TARGET := bin/riscv
+SOURCES := $(wildcard src/*.c)
+OBJECTS := $(patsubst src/%.c,build/%.o,$(SOURCES))
+DEPFILES := $(OBJECTS:.o=.d)
 
 .PHONY: all clean run
 
-all: $(PROGRAM)
+all: $(TARGET)
 
-$(PROGRAM): $(OBJECT_FILES) | bin
-	$(CC) $(LDFLAGS) $^ $(LDLIBS) -o $@
+$(TARGET): $(OBJECTS) | bin
+	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJECTS) $(LDLIBS)
 
-build/%.o: src/%.c | build
+build/%.o: src/%.c
+	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 
-bin build:
+bin:
 	mkdir -p $@
 
-run: $(PROGRAM)
-	cd tests && ../$(PROGRAM)
+run: $(TARGET)
+	@test -n "$(PROGRAM)" || (echo "Usage: make run PROGRAM=program.bin" >&2; exit 2)
+	$(TARGET) $(PROGRAM)
 
 clean:
-	rm -rf bin build
+	rm -rf build bin
 
--include $(DEPENDENCY_FILES)
+-include $(DEPFILES)

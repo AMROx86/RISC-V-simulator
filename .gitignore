@@ -4,13 +4,6 @@
 *.o
 *.d
 
-# Runtime state
-state.txt
-
-# Legacy build artifacts
-/riscv
-/test_program.bin
-
 # Editor and OS files
 .vscode/
 .DS_Store

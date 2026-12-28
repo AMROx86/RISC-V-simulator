@@ -1,42 +1,7 @@
 #include "memory.h"
-#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-
-// Load program binaries to memory
-void load_program(uint8_t *memory)
-{
-    FILE *program = fopen("tests/test_program.bin", "rb");
-    size_t program_size;
-
-    if (program == NULL) {
-        perror("test_program.bin");
-        exit(EXIT_FAILURE);
-    }
-
-    if (fseek(program, 0, SEEK_END) != 0) {
-        perror("test_program.bin");
-        fclose(program);
-        exit(EXIT_FAILURE);
-    }
-
-    program_size = (size_t)ftell(program);
-    if (program_size > MEMORY_SIZE) {
-        puts("Program is too large for simulated memory");
-        fclose(program);
-        exit(EXIT_FAILURE);
-    }
-
-    rewind(program);
-    if (fread(memory, 1, program_size, program) != program_size) {
-        perror("test_program.bin");
-        fclose(program);
-        exit(EXIT_FAILURE);
-    }
-
-    fclose(program);
-}
 
 // Helpers: Load from memory -------------------------------------------------------------------------------------
 int8_t read_byte(uint32_t base, int32_t offset, uint8_t memory[])

@@ -4,8 +4,6 @@
 #include <stdint.h>
 #define MEMORY_SIZE (64u * 1024u)
 
-void load_program(uint8_t memory[]);
-
 int8_t read_byte(uint32_t base, int32_t offset, uint8_t memory[]);
 
 int16_t read_half(uint32_t base, int32_t offset, uint8_t memory[]);
