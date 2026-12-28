@@ -14,6 +14,6 @@ main:
 
 .section .rodata
 message:
-    .asciz "Hello world!"    
-message3:    
-    .asciz "This is CS50\n" 
+    .asciz "Hello world!\n"    
+message2:    
+    .asciz "This is CS50!\n" 

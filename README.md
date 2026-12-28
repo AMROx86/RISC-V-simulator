@@ -16,7 +16,8 @@ This simulator lets you step through a program one instruction at a time. Throug
 - Displays registers, the program counter, and a memory window in an ncurses interface.
 - Supports forward stepping and reverse stepping through recorded CPU states using keyboard.
 - Includes assembly demos to try and test the simulator.
-
+### Demo:
+![Demo of my RISC-V simulator](assets/demo.gif)
 
 
 ## Quick Start
