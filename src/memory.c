@@ -1,7 +1,8 @@
-#include "memory.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include "memory.h"
 
 // Helpers: Load from memory -------------------------------------------------------------------------------------
 int8_t read_byte(uint32_t base, int32_t offset, uint8_t memory[])

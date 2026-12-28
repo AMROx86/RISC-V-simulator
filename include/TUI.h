@@ -3,6 +3,6 @@
 
 #include "cpu.h"
 
-int display_run(RV_sys *cpu);
+int TUI_run(RV_sys *cpu);
 
 #endif

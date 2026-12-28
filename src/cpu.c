@@ -54,19 +54,19 @@ void cpu_step(RV_sys *cpu)
 void cpu_prev(RV_sys *cpu)
 {
     cpu->is_halted = 0;
-    state_record *record = cpu->history;
+    state_node *record = cpu->history;
 
     if (record == NULL) return;
 
     cpu->PC = record->saved.PC_val; // Restore PC value
     console_truncate(&cpu->console, record->saved.console_length); // Restore Console state
 
-    // Restore overwitten memory
+    // Restore overwritten memory
     if (record->saved.overwritten_size != 0)
     {
         memcpy(&cpu->memory[record->saved.memory_address], &record->saved.mem_data, record->saved.overwritten_size);
     }
-    //Restore overitten register
+    //Restore overwritten register
     else if (record->saved.rd != 0)
     {
         cpu->reg_x[record->saved.rd] = record->saved.rd_value;

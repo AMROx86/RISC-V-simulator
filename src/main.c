@@ -22,7 +22,7 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    int status = display_run(&cpu);
+    int status = TUI_run(&cpu);
     discard_states(cpu.history);
     return status;
 }

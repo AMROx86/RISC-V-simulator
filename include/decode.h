@@ -23,40 +23,5 @@ typedef struct
 }Decoded;
 
 Decoded decode(uint32_t instruction);
-// Return the 7-bit opcode from bits 6:0.
-uint8_t opcode(uint32_t instruction);
-
-// Return the destination register index from bits 11:7.
-uint8_t rd(uint32_t instruction);
-
-// Return the 3-bit funct3 field from bits 14:12.
-uint8_t funct3(uint32_t instruction);
-
-// Return the first source register index from bits 19:15.
-uint8_t rs1(uint32_t instruction);
-
-// Return the second source register index from bits 24:20.
-uint8_t rs2(uint32_t instruction);
-
-// Return the 7-bit funct7 field from bits 31:25.
-uint8_t funct7(uint32_t instruction);
-
-// Return the sign-extended 12-bit I-type immediate.
-int32_t imm_I(uint32_t instruction);
-
-// Return the 5-bit unsigned shift amount from the I-type immediate or rs2 value;
-int32_t shamt(uint32_t instruction);
-
-// Return the sign-extended 12-bit S-type immediate.
-int32_t imm_S(uint32_t instruction);
-
-// Return the sign-extended 13-bit B-type branch immediate.
-int32_t imm_B(uint32_t instruction);
-
-// Return the 20-bit U-type immediate positioned in bits 31:12.
-int32_t imm_U(uint32_t instruction);
-
-// Return the sign-extended 21-bit J-type jump immediate.
-int32_t imm_J(uint32_t instruction);
 
 #endif

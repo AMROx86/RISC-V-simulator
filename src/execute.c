@@ -102,7 +102,7 @@ void execute_I(RV_sys *cpu, Decoded instr)
                 write_reg(cpu, instr.rd, (uint32_t)(int32_t)read_half(regs[instr.rs1], instr.imm, cpu->memory)); break;
             case 2: //load word
                 write_reg(cpu, instr.rd, (uint32_t)read_word(regs[instr.rs1], instr.imm, cpu->memory)); break;
-            case 4: //load byte unsiged
+            case 4: //load byte unsigned
                 write_reg(cpu, instr.rd, (uint8_t)read_byte(regs[instr.rs1], instr.imm, cpu->memory)); break;
             case 5: //load half unsigned
                 write_reg(cpu, instr.rd, (uint16_t)read_half(regs[instr.rs1], instr.imm, cpu->memory)); break;

@@ -24,15 +24,13 @@ typedef struct {
 typedef struct state_node {
     struct state_node *prev;
     state_data saved;
-}state_record;
-
-
+}state_node;
 
 //Initialize state node
-void state_init(state_record *ptr);
+void state_init(state_node *node);
 
 //Save to-be-overwritten data before the next instruction (takes next instruction as its first argument) 
 void save_state(RV_sys *cpu, Decoded instr);
-void discard_states(state_record *record_head);
+void discard_states(state_node *record_head);
 
 #endif

@@ -8,7 +8,7 @@ void handle_ecall(RV_sys *cpu, SyscallID id)
 {
     switch (id)
     {
-        case  ECALL_PRINT_INT: 
+        case ECALL_PRINT_INT: 
             console_printf(&cpu->console, "%" PRId32, (int32_t)cpu->reg_x[10]);
             break;
         

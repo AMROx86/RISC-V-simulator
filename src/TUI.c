@@ -1,3 +1,4 @@
+// 99% vibe-coded module
 #include <inttypes.h>
 #include <signal.h>
 #include <stdio.h>
@@ -339,7 +340,7 @@ static void display_render(const RV_sys *cpu, int highlighted_index,
 }
 
 // Main Event Loop --------------------------------------------------------------------------
-int display_run(RV_sys *cpu)
+int TUI_run(RV_sys *cpu)
 {
     if (cpu == NULL || terminal_init() != 0)
     {
