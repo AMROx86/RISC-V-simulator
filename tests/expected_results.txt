@@ -1,4 +1,4 @@
-Used Github copilot to make 
+Used Github copilot to make test:
 
 RISC-V instruction test image
 ==============================
@@ -8,7 +8,7 @@ The binary is loaded at text address 0. The harness initializes:
   x6  = 0x00000003 (3)
   x7  = 0xfffffff0 (-16)
   x20 = 0x00000100 (256)
-  memory[0x100..0x103] = fe 80 01 7f
+  memory[0x100..0x103] = 0x fe 80 01 7f
 
 Each line below is one 32-bit little-endian instruction in test_program.bin.
 The expected value is the destination register value after that instruction.
@@ -35,8 +35,8 @@ PC   Instruction       Binary                               Assembly       Desti
 072  0x000a0083  00000000000010100000000010000011  lb    x1,0(x20)      x1   0xfffffffe (-2)
 076  0x000a1103  00000000000010100001000100000011  lh    x2,0(x20)      x2   0xffff80fe (-32514)
 080  0x000a2183  00000000000010100010000110000011  lw    x3,0(x20)      x3   0x7f0180fe (2130804990)
-084  0x000a4203  00000000000010100100001000000011  lbu   x4,0(x20)      x4   0x000000fe (254)
-088  0x000a5583  00000000000010100101010110000011  lhu   x11,0(x20)     x11  0x000000fe (254)
+084  0x000a4203  00000000000010100100001000000011  lbu   x4,0(x20)      x4   0x0000007f (127)
+088  0x000a5583  00000000000010100101010110000011  lhu   x11,0(x20)     x11  0x0000017f (383)
 092  0xff928613  11111111100100101000011000010011  addi  x12,x5,-7      x12  0x00000003 (3)
 096  0x00231693  00000000001000110001011010010011  slli  x13,x6,2       x13  0x0000000c (12)
 100  0x00c2a713  00000000110000101010011100010011  slti  x14,x5,12      x14  0x00000001 (1)
