@@ -1,14 +1,14 @@
 # AI generated Makefile
 CC ?= cc
 
-CPPFLAGS ?= -Iinclude
+CPPFLAGS += -Icore/include -Ifrontends/include
 CFLAGS ?= -std=c11 -Wall -Wextra -Wpedantic
 LDFLAGS ?=
 LDLIBS ?= -lncurses
 
 TARGET := bin/riscv
-SOURCES := $(wildcard src/*.c)
-OBJECTS := $(patsubst src/%.c,build/%.o,$(SOURCES))
+SOURCES := $(wildcard core/src/*.c frontends/src/*.c)
+OBJECTS := $(patsubst %.c,build/%.o,$(SOURCES))
 DEPFILES := $(OBJECTS:.o=.d)
 
 .PHONY: all clean run
@@ -18,7 +18,7 @@ all: $(TARGET)
 $(TARGET): $(OBJECTS) | bin
 	$(CC) $(CFLAGS) $(LDFLAGS) -o $@ $(OBJECTS) $(LDLIBS)
 
-build/%.o: src/%.c
+build/%.o: %.c
 	@mkdir -p $(dir $@)
 	$(CC) $(CPPFLAGS) $(CFLAGS) -MMD -MP -c $< -o $@
 

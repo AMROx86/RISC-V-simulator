@@ -17,6 +17,7 @@ This project is not an exact emulation of internal structure of CPU. It is also 
 - Loads flat binary programs at address `0x00000000`. (ELF not supported)
 - Displays registers, the program counter, and a memory window in an ncurses interface.
 - Supports forward stepping and reverse stepping through recorded CPU states using keyboard.
+- Shows execution status and reports illegal instructions and out-of-range load/store addresses; an error pauses forward stepping until a reverse step.
 - Includes assembly demos to try and test the simulator.
 
 ### Demo:
@@ -219,14 +220,28 @@ The simulator is controlled from the terminal:
 | `t` | Jump the memory view to the text/program area |
 | `q`, `Q`, or `Esc` | Quit |
 
-After an instruction executes, the affected register or memory region is highlighted when possible. This makes it easier to connect a source-level instruction such as `sw`, `addi`, or `jal` with its machine-state effect.
+The status line reports whether the program is running, has finished, or stopped at an illegal instruction or invalid memory address. After forward or reverse stepping, changed registers, memory bytes, and the program counter are highlighted when possible. An error pauses forward stepping; use the left arrow to reverse the recorded step and clear the pause.
 
 ## Example Programs
 
-The `demos/` directory contains small assembly programs that are useful for learning and testing:
+The `demos/` directory contains small assembly programs for learning and testing:
 
-- `print_string.s` demonstrates console output with the print-string and print-integer syscalls.
-- `recursive_call.s` demonstrates recursive stack frames, multiplication, and a factorial-style calculation while printing its input and result.
+| Program | Demonstrates | Expected output or behavior |
+| --- | --- | --- |
+| `fibonacci.s` | Looping and integer/character output | `0 1 1 2 3 5 8 13` |
+| `array_sum.s` | Array loads and accumulation | `sum = 22` |
+| `bubble_sort.s` | Nested loops, comparisons, and stores | `1 2 3 4 5` |
+| `factorial_rec.s` | Recursive calls, stack frames, and multiplication | `factorial(5) = 120` |
+| `strings.s` | String and character output | `RVISS says hello!` |
+| `gcd.s` | Euclid's algorithm using remainder | `gcd(84, 30) = 6` |
+| `primes.s` | Trial division with multiplication and remainder | `2 3 5 7 11 13 17 19` |
+| `edge_cases.s` | Zero register, signed/unsigned comparison, division by zero, and overflow | Prints the corresponding integer edge-case results |
+| `print_string.s` | String output through repeated print-string ecalls | Prints two messages |
+| `recursive_call.s` | Recursive factorial-style calculation and stack frames | Prints the input `5` and result `120` |
+| `step_bad_address.s` | Out-of-range load detection | Reports an invalid memory address while stepping |
+| `step_illegal.s` | Reserved instruction detection | Reports an illegal instruction while stepping |
+
+Assemble a demo with `./scripts/assemble.sh demos/<name>.s`; the script writes `out/<name>.bin`. Run it with `./bin/riscv out/<name>.bin`.
 
 Programs use the following syscall convention (RARS-compatible):
 

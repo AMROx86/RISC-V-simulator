@@ -12,9 +12,18 @@ void sys_init(RV_sys *cpu)
     console_init(&cpu->console);
 }
 
-void cpu_step(RV_sys *cpu)
+static int bad_address(const RV_sys *cpu, Decoded instr)
 {
-    if (cpu->is_halted) return;
+    if (instr.opcode != OP_LOAD && instr.opcode != OP_STORE) return 0;
+
+    uint32_t size = 1u << (instr.funct3 & 3u);
+    uint32_t addr = cpu->reg_x[instr.rs1] + (uint32_t)instr.imm;
+    return addr > MEMORY_SIZE - size;
+}
+
+step_result cpu_step(RV_sys *cpu)
+{
+    if (cpu->is_halted) return STEP_OK;
 
     // Fetch
     uint32_t instruction = (uint32_t)read_word(cpu->PC, 0, cpu->memory);
@@ -22,33 +31,34 @@ void cpu_step(RV_sys *cpu)
     // Decode
     Decoded decoded = decode(instruction);
 
+    if (bad_address(cpu, decoded)) return STEP_BAD_ADDRESS;
+
     // Save state
     save_state(cpu, decoded);
 
     // Execute
     switch (decoded.opcode) {
         case OP_R:
-            execute_R(cpu, decoded); break;
+            return execute_R(cpu, decoded);
 
         case OP_LOAD: case OP_IMM: case OP_JALR: case OP_SYSTEM:
-            execute_I(cpu, decoded); break;
+            return execute_I(cpu, decoded);
 
         case OP_STORE:
-            execute_S(cpu, decoded); break;
+            return execute_S(cpu, decoded);
 
         case OP_AUIPC: case OP_LUI:
-            execute_U(cpu, decoded); break;  
+            return execute_U(cpu, decoded);  
         
         case OP_BRANCH:
-           execute_B(cpu, decoded); break;
+            return execute_B(cpu, decoded);
         
         case OP_JAL:
-           execute_J(cpu, decoded); break;   
+            return execute_J(cpu, decoded);   
 
-        default: cpu->PC += 4; break;
+        default:
+            return STEP_ILLEGAL;
     }
-
-    return;
 }
 
 void cpu_prev(RV_sys *cpu)

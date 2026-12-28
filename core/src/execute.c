@@ -11,8 +11,11 @@ static void write_reg(RV_sys *cpu, uint8_t reg_num, uint32_t value)
     return;
 }
 
-void execute_R(RV_sys *cpu, Decoded instr)
+step_result execute_R(RV_sys *cpu, Decoded instr)
 {
+    if (instr.funct7 != 0 && instr.funct7 != 1 && instr.funct7 != 32)
+        return STEP_ILLEGAL;
+
     uint32_t *regs = cpu->reg_x;
     uint32_t shamt = regs[instr.rs2] & 0x1f;
     
@@ -35,8 +38,7 @@ void execute_R(RV_sys *cpu, Decoded instr)
             case 7: //and
                  write_reg(cpu, instr.rd, regs[instr.rs1] & regs[instr.rs2]); break;
             default:
-                advance(cpu);
-                return;
+                return STEP_ILLEGAL;
         }
     }   
     
@@ -49,8 +51,7 @@ void execute_R(RV_sys *cpu, Decoded instr)
             case 5: //sra
                 write_reg(cpu, instr.rd, (int32_t)regs[instr.rs1] >> shamt); break;  
             default:
-                advance(cpu);
-                return;    
+                return STEP_ILLEGAL;
         }
     }
 
@@ -81,15 +82,14 @@ void execute_R(RV_sys *cpu, Decoded instr)
             case 7: //remu
                 write_reg(cpu, instr.rd, (regs[instr.rs2] == 0)? regs[instr.rs1] : regs[instr.rs1] % regs[instr.rs2]); break;
             default:
-                advance(cpu);
-                return;
+                return STEP_ILLEGAL;
         }
     }  
     advance(cpu);
-    return;
+    return STEP_OK;
 }
 
-void execute_I(RV_sys *cpu, Decoded instr)
+step_result execute_I(RV_sys *cpu, Decoded instr)
 {
     uint32_t *regs = cpu->reg_x;
     uint32_t shamt = (uint32_t)instr.imm & 0x1f;
@@ -107,14 +107,14 @@ void execute_I(RV_sys *cpu, Decoded instr)
             case 5: //load half unsigned
                 write_reg(cpu, instr.rd, (uint16_t)read_half(regs[instr.rs1], instr.imm, cpu->memory)); break;
             default:
-                advance(cpu);
-                return;
+                return STEP_ILLEGAL;
         }
     } else if (instr.opcode == OP_IMM) {
         switch (instr.funct3) {
             case 0: //addi
                 write_reg(cpu, instr.rd, regs[instr.rs1] + instr.imm); break;
             case 1: //slli
+                if (instr.funct7 != 0) return STEP_ILLEGAL;
                 write_reg(cpu, instr.rd, regs[instr.rs1] << shamt); break;
             case 2: //slti
                 write_reg(cpu, instr.rd, (int32_t)regs[instr.rs1] < (int32_t)instr.imm); break;
@@ -123,14 +123,14 @@ void execute_I(RV_sys *cpu, Decoded instr)
             case 4: //xori
                 write_reg(cpu, instr.rd, regs[instr.rs1] ^ instr.imm); break;
             case 5: //srai / srli 
+                if (instr.funct7 != 0 && instr.funct7 != 32) return STEP_ILLEGAL;
                 write_reg(cpu, instr.rd, (instr.funct7 == 32)? (uint32_t)((int32_t)regs[instr.rs1] >> shamt) : regs[instr.rs1] >> shamt); break;
             case 6: //ori
                 write_reg(cpu, instr.rd, regs[instr.rs1] | instr.imm); break;
             case 7: //andi
                 write_reg(cpu, instr.rd, regs[instr.rs1] & instr.imm); break;
             default:
-                advance(cpu);
-                return;
+                return STEP_ILLEGAL;
         }
     } 
     
@@ -140,32 +140,31 @@ void execute_I(RV_sys *cpu, Decoded instr)
         write_reg(cpu, instr.rd, cpu->PC + 4);
         cpu->PC = target;
 
-        return;
+        return STEP_OK;
     } 
 
     else if (instr.opcode == OP_SYSTEM && instr.funct3 == 0)
     {
-        if(instr.rs1 == 0) //ecall
+        if (instr.imm == 0)
         {
             handle_ecall(cpu, (SyscallID) cpu->reg_x[17]);
         }
-        else if (instr.rs1 == 1) //ebreak 
+        else if (instr.imm == 1)
         {
             handle_ecall(cpu, ECALL_EXIT);
         }
         else
         {
-            advance(cpu);
-            return;
+            return STEP_ILLEGAL;
         }
     }
-    else {advance(cpu); return;} 
+    else { return STEP_ILLEGAL; }
     
     advance(cpu);
-    return;
+    return STEP_OK;
 }
 
-void execute_S(RV_sys *cpu, Decoded instr)
+step_result execute_S(RV_sys *cpu, Decoded instr)
 {
     switch (instr.funct3) {
         case 0://sb 
@@ -175,13 +174,13 @@ void execute_S(RV_sys *cpu, Decoded instr)
         case 2://sw 
             write_word(cpu->reg_x[instr.rs1], instr.imm, cpu->memory, cpu->reg_x[instr.rs2]); break;
         default:
-            advance(cpu);
-            return;
+            return STEP_ILLEGAL;
     }
     advance(cpu);
+    return STEP_OK;
 }
 
-void execute_U(RV_sys *cpu, Decoded instr)
+step_result execute_U(RV_sys *cpu, Decoded instr)
 {
     uint8_t opcode = instr.opcode;
     if (opcode == OP_AUIPC)
@@ -193,10 +192,10 @@ void execute_U(RV_sys *cpu, Decoded instr)
     write_reg(cpu, instr.rd, (uint32_t)instr.imm); 
     }
     advance(cpu);
-    return;
+    return STEP_OK;
 }
 
-void execute_B(RV_sys *cpu, Decoded instr)
+step_result execute_B(RV_sys *cpu, Decoded instr)
 {
     int32_t rs1 = (int32_t)cpu->reg_x[instr.rs1];
     int32_t rs2 = (int32_t)cpu->reg_x[instr.rs2];
@@ -216,14 +215,14 @@ void execute_B(RV_sys *cpu, Decoded instr)
         case 7: //bgeu
             cpu->PC = ((uint32_t)rs1 >= (uint32_t)rs2)? cpu->PC + instr.imm : cpu->PC + 4; break; 
         default:
-            advance(cpu);
-            return;    
+            return STEP_ILLEGAL;
     }
+    return STEP_OK;
 }
 
-void execute_J(RV_sys *cpu, Decoded instr)
+step_result execute_J(RV_sys *cpu, Decoded instr)
 {    
     write_reg(cpu, instr.rd, cpu->PC + 4);
     cpu->PC = cpu->PC + instr.imm; //PC = JTA
-    return;
+    return STEP_OK;
 }

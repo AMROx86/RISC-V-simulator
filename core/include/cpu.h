@@ -17,7 +17,9 @@ typedef struct {
     Console console;
 }RV_sys;
 
-void cpu_step(RV_sys *cpu);
+typedef enum { STEP_OK, STEP_ILLEGAL, STEP_BAD_ADDRESS } step_result;
+
+step_result cpu_step(RV_sys *cpu);
 void cpu_prev(RV_sys *cpu);
 void sys_init(RV_sys *cpu);
 

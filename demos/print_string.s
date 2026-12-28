@@ -16,4 +16,4 @@ main:
 message:
     .asciz "Hello world!\n"    
 message2:    
-    .asciz "This is CS50!\n" 
+    .asciz "It is the best \"Hello World!\" I have ever written\n"
